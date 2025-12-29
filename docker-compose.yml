@@ -1,0 +1,44 @@
+version: '3'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: dbname
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --no-access-log
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://user:password@db/dbname
+
+  frontend:
+    build: ./frontend
+    command: npm start
+    ports:
+      - "3000:3000"  # Для dev
+
+  nginx:
+    image: nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  tor:
+    image: goldy/tor-hidden-service:0.4
+    volumes:
+      - tor-data:/var/lib/tor/hidden_service/
+    environment:
+      TOR_HIDDEN_SERVICE_PORT: "80 nginx:80"
+
+volumes:
+  db-data:
+  tor-data:
